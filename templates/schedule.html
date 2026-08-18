@@ -1,0 +1,25 @@
+{% extends 'base.html' %} {% block content %}
+<h2>Available Schedules</h2>
+
+<div style="display: flex; flex-direction: column; gap: 15px">
+  {% for event in events %}
+  <div
+    style="
+      border: 1px solid #ccc;
+      padding: 15px;
+      border-radius: 8px;
+      background: white;
+    "
+  >
+    <h3 style="margin: 0 0 10px 0; color: #4338ca">{{ event.title }}</h3>
+    <p style="margin: 0"><strong>Date:</strong> {{ event.date }}</p>
+    <p style="margin: 5px 0">
+      <strong>Capacity:</strong> {{ event.capacity }} people
+    </p>
+    <p style="margin: 0; color: #555">{{ event.description }}</p>
+  </div>
+  {% empty %}
+  <p>No events are scheduled at this time.</p>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}{{ book.title }} — Jhay Books{% endblock %}
+{% block meta_description %}{{ book.description|truncatechars:155 }}{% endblock %}
+
+{% block content %}
+<section class="section detail-section">
+    <div class="container">
+        <a href="{% url 'catalogue' %}" class="back-link animate-in">&larr; Back to Catalogue</a>
+
+        <div class="book-detail-grid animate-in delay-1">
+            <!-- Cover -->
+            <div class="detail-cover">
+                {% if book.cover_image_url %}
+                <img src="{{ book.cover_image_url }}" alt="{{ book.title }}" class="detail-cover-img">
+                {% else %}
+                <div class="detail-cover-placeholder g1">
+                    <span>{{ book.title|first }}</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Info -->
+            <div class="detail-info">
+                <span class="badge badge-primary">{{ book.get_genre_display }}</span>
+                <h1 style="margin-top:12px; font-size:clamp(1.5rem, 3vw, 2.25rem);">{{ book.title }}</h1>
+                <p class="detail-author">by <strong style="color:var(--text-primary)">{{ book.author }}</strong></p>
+
+                {% if book.isbn %}
+                <p class="detail-meta">ISBN: {{ book.isbn }}</p>
+                {% endif %}
+                <p class="detail-meta">Added {{ book.date_added|naturaltime }}</p>
+
+                <!-- Availability -->
+                <div class="detail-availability">
+                    {% if book.is_available %}
+                    <div class="availability in-stock" style="font-size:1rem;">
+                        <span class="dot" style="width:10px;height:10px;"></span>
+                        <strong>{{ book.copies_available }}</strong> cop{{ book.copies_available|pluralize:"y,ies" }} available
+                    </div>
+                    {% else %}
+                    <div class="availability out-of-stock" style="font-size:1rem;">
+                        <span class="dot" style="width:10px;height:10px;"></span>
+                        Currently out of stock
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Action -->
+                <div class="detail-actions">
+                    {% if user.is_authenticated %}
+                        {% if user_has_borrowed %}
+                            <button class="btn btn-secondary btn-lg" disabled>Already Borrowed</button>
+                            <a href="{% url 'my_bookings' %}" class="btn btn-primary btn-lg">View My Books</a>
+                        {% elif book.is_available %}
+                            <form method="POST" action="{% url 'borrow_book' book.id %}" style="display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px;">
+                                {% csrf_token %}
+                                <div>
+                                    <label for="start_date" style="display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 4px; color: var(--text-secondary);">Start Date</label>
+                                    <input type="date" id="start_date" name="start_date" required style="width: 100%; padding: 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-primary); font-family: inherit;">
+                                </div>
+                                <div>
+                                    <label for="end_date" style="display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 4px; color: var(--text-secondary);">Return Date (Max 14 Days)</label>
+                                    <input type="date" id="end_date" name="end_date" required style="width: 100%; padding: 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-primary); font-family: inherit;">
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-lg" style="margin-top: 4px; width: 100%;">
+                                    <i class="fa-solid fa-calendar-check"></i> Schedule Borrow
+                                </button>
+                            </form>
+                        {% else %}
+                            <button class="btn btn-secondary btn-lg" disabled>Out of Stock</button>
+                        {% endif %}
+                    {% else %}
+                        <a href="{% url 'login' %}?next={% url 'book_detail' book.id %}" class="btn btn-primary btn-lg">Log In to Borrow</a>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;">
+                            Don't have an account? <a href="{% url 'register' %}">Sign up free</a>
+                        </p>
+                    {% endif %}
+                </div>
+
+                <!-- Description -->
+                {% if book.description %}
+                <div class="detail-description">
+                    <h3 style="margin-bottom:12px;">About this book</h3>
+                    <p style="line-height:1.8;">{{ book.description }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .detail-section { padding-top: 32px; }
+    .back-link {
+        display: inline-flex; align-items: center; gap: 6px;
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+        font-weight: 500;
+        margin-bottom: 32px;
+        transition: var(--transition);
+    }
+    .back-link:hover { color: var(--primary); }
+
+    .book-detail-grid {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 48px;
+        align-items: start;
+    }
+
+    .detail-cover {
+        position: sticky;
+        top: 88px;
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        aspect-ratio: 2/3;
+    }
+    .detail-cover-img {
+        width: 100%; height: 100%;
+        object-fit: cover;
+    }
+    .detail-cover-placeholder {
+        width: 100%; height: 100%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 5rem; font-weight: 800; color: rgba(124,74,45,0.12);
+        background: linear-gradient(135deg, #F5E6D3, #E8D5BF);
+    }
+
+    .detail-author {
+        font-size: 1.1rem;
+        color: var(--text-secondary);
+        margin-top: 8px;
+    }
+    .detail-meta {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        margin-top: 4px;
+    }
+    .detail-availability {
+        margin-top: 24px;
+        padding: 16px 20px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+    }
+    .detail-actions {
+        margin-top: 24px;
+    }
+    .detail-description {
+        margin-top: 32px;
+        padding-top: 32px;
+        border-top: 1px solid var(--border-subtle);
+    }
+
+    @media (max-width: 768px) {
+        .book-detail-grid {
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+        .detail-cover {
+            position: static;
+            max-width: 280px;
+            margin: 0 auto;
+        }
+    }
+</style>
+{% endblock %}
